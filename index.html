@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Sheets Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .refresh-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            animation: popIn 0.5s ease-out backwards;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        .card-title {
+            color: #667eea;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        .card-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        .card-change {
+            font-size: 0.9em;
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .card-change.positive {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .card-change.negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeIn 0.8s ease-out 0.5s backwards;
+        }
+
+        .chart-card h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .data-table {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+            animation: fadeIn 0.8s ease-out 0.6s backwards;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        table tr:hover {
+            background: #f5f5f5;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .status-badge.active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8em; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .charts-container { grid-template-columns: 1fr; }
+            .card-value { font-size: 2em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard</h1>
+            <p>Real-time data from Google Sheets</p>
+            <button class="refresh-btn" onclick="refreshData()">🔄 Refresh Data</button>
+        </header>
+
+        <!-- KPI Cards with Animations -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-title">Total Revenue</div>
+                <div class="card-value" id="revenue">$0</div>
+                <div class="card-change positive">↑ +12.5%</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Total Users</div>
+                <div class="card-value" id="users">0</div>
+                <div class="card-change positive">↑ +8.3%</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Conversion Rate</div>
+                <div class="card-value" id="conversion">0%</div>
+                <div class="card-change negative">↓ -2.1%</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Active Sessions</div>
+                <div class="card-value" id="sessions">0</div>
+                <div class="card-change positive">↑ +15.2%</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-container">
+            <div class="chart-card">
+                <h3>Revenue Trend</h3>
+                <div class="chart-wrapper">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Sales by Region</h3>
+                <div class="chart-wrapper">
+                    <canvas id="regionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>User Growth</h3>
+                <div class="chart-wrapper">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Performance Metrics</h3>
+                <div class="chart-wrapper">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="data-table">
+            <h3>Recent Data</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th>Revenue</th>
+                        <th>Units Sold</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                    <!-- Populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <div style="text-align: center; color: white; margin-top: 30px;">
+            Last updated: <span id="lastUpdated">--:-- --</span>
+        </div>
+    </div>
+
+    <script>
+        let revenueChart, regionChart, growthChart, performanceChart;
+
+        const sampleData = {
+            kpis: {
+                revenue: 125000,
+                users: 5420,
+                conversion: 4.8,
+                sessions: 12340
+            },
+            revenueData: {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                values: [12000, 15000, 18000, 16500, 21000, 25000]
+            },
+            regionData: {
+                labels: ['North America', 'Europe', 'Asia', 'South America'],
+                values: [45000, 38000, 28000, 14000]
+            },
+            growthData: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                values: [1200, 1800, 2400, 3100, 4200, 5420]
+            },
+            tableData: [
+                { date: '2024-07-09', product: 'Product A', revenue: 5500, units: 120, status: 'active' },
+                { date: '2024-07-08', product: 'Product B', revenue: 3200, units: 85, status: 'active' },
+                { date: '2024-07-07', product: 'Product C', revenue: 4100, units: 95, status: 'inactive' },
+                { date: '2024-07-06', product: 'Product D', revenue: 6200, units: 140, status: 'active' },
+                { date: '2024-07-05', product: 'Product E', revenue: 2900, units: 65, status: 'active' }
+            ]
+        };
+
+        function animateNumber(elementId, targetValue, isPercentage = false) {
+            const element = document.getElementById(elementId);
+            
+            anime({
+                targets: { value: 0 },
+                value: targetValue,
+                duration: 1500,
+                easing: 'easeOutElastic(1, .6)',
+                update: function(anim) {
+                    const val = anim.progress * targetValue;
+                    if (isPercentage) {
+                        element.textContent = val.toFixed(1) + '%';
+                    } else if (elementId === 'revenue') {
+                        element.textContent = '$' + Math.round(val).toLocaleString();
+                    } else {
+                        element.textContent = Math.round(val).toLocaleString();
+                    }
+                }
+            });
+        }
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false
+            };
+
+            revenueChart = new Chart(document.getElementById('revenueChart'), {
+                type: 'line',
+                data: {
+                    labels: sampleData.revenueData.labels,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: sampleData.revenueData.values,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 3
+                    }]
+                },
+                options: chartOptions
+            });
+
+            regionChart = new Chart(document.getElementById('regionChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: sampleData.regionData.labels,
+                    datasets: [{
+                        data: sampleData.regionData.values,
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe']
+                    }]
+                },
+                options: chartOptions
+            });
+
+            growthChart = new Chart(document.getElementById('growthChart'), {
+                type: 'bar',
+                data: {
+                    labels: sampleData.growthData.labels,
+                    datasets: [{
+                        label: 'Users',
+                        data: sampleData.growthData.values,
+                        backgroundColor: '#764ba2'
+                    }]
+                },
+                options: chartOptions
+            });
+
+            performanceChart = new Chart(document.getElementById('performanceChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['Speed', 'Reliability', 'Uptime', 'Support', 'Quality'],
+                    datasets: [{
+                        label: 'Performance',
+                        data: [92, 88, 95, 87, 90],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.2)'
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        function updateKPIs() {
+            animateNumber('revenue', sampleData.kpis.revenue);
+            animateNumber('users', sampleData.kpis.users);
+            animateNumber('conversion', sampleData.kpis.conversion, true);
+            animateNumber('sessions', sampleData.kpis.sessions);
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = sampleData.tableData.map(row => `
+                <tr>
+                    <td>${row.date}</td>
+                    <td>${row.product}</td>
+                    <td>$${row.revenue.toLocaleString()}</td>
+                    <td>${row.units}</td>
+                    <td><span class="status-badge ${row.status}">${row.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function updateTimestamp() {
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+        }
+
+        function refreshData() {
+            updateKPIs();
+            updateTable();
+            updateTimestamp();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            updateKPIs();
+            updateTable();
+            updateTimestamp();
+
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                sampleData.kpis.revenue += Math.random() * 5000 - 2000;
+                sampleData.kpis.users += Math.floor(Math.random() * 50);
+                refreshData();
+            }, 30000);
+        });
+    </script>
+</body>
+</html>
